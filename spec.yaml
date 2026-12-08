@@ -1,0 +1,74 @@
+# syntax=docker/sandbox-kit:3
+# yaml-language-server: $schema=https://raw.githubusercontent.com/docker/sandbox-kit-spec/main/schema/kit.schema.json
+schemaVersion: "3"
+kind: mixin
+displayName: GitHub Enterprise (git over SSH and gh)
+description: >-
+  Lets git push and fetch over SSH with the forwarded agent, which may log in
+  only to the given GitHub Enterprise server, and points gh at that server.
+  Fetches the server's SSH host keys from its /meta API. Only public keys
+  enter the sandbox.
+version: "0.2.0"
+
+args:
+  host:
+    required: true
+    pattern: '^[a-z0-9][a-z0-9.-]*$'
+    env: GH_HOST
+    description: GitHub Enterprise server of the repository's origin, e.g. example.ghe.com
+
+capabilities:
+  # Optional, so the kit also runs with sbx's agent forwarding off (e.g. next to sbx-kit-scoped-ssh-agent).
+  - type: com.docker.sandbox/ssh-agent@1
+    optional: true
+    config:
+      phase: runtime
+      unrestricted: false
+      authenticate:
+        - ${{ kit.args.host }}
+
+  - type: com.docker.sandbox/network-policy@2
+    config:
+      runtime:
+        allow:
+          - ${{ kit.args.host }}:22
+          - ${{ kit.args.host }}:443
+          - api.${{ kit.args.host }}:443
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      startup:
+        # /meta needs a token; the proxy adds it from the secret the host's lifecycle.initialize stores.
+        # The files in /mnt/sbx/github-enterprise/keys are public keys under their private key's name:
+        # ssh -i finds them there and asks the agent for the private key.
+        - command: |
+            set -eu
+            install -d -m 700 ~/.ssh
+            touch ~/.ssh/known_hosts
+            keys="$(gh api --hostname ${{ kit.args.host }} meta --jq '.ssh_keys[] | "${{ kit.args.host }} " + .')" || {
+              echo "github-enterprise kit: no host keys from ${{ kit.args.host }}/meta; is the gh token secret set?" >&2
+              exit 1
+            }
+            printf '%s\n' "$keys" | sort -u -o ~/.ssh/known_hosts ~/.ssh/known_hosts -
+            for key in /mnt/sbx/github-enterprise/keys/*; do
+              [ ! -e "$key" ] || install -m 600 "$key" ~/.ssh/
+            done
+          description: Add the server's host keys and the public keys core.sshCommand names
+
+  - type: com.docker.sandbox/agent-context@2
+    optional: true
+    config:
+      content: |
+        ## Git over SSH and gh
+
+        `git push` and `git fetch` use SSH with the user's forwarded agent, which
+        may log in only to the repository's GitHub Enterprise server. Files in
+        `~/.ssh` hold only public keys; the agent signs with the private keys on
+        the host. Do not change `core.sshCommand` or add keys. If a push fails
+        with "Host key verification failed" or "Permission denied (publickey)",
+        tell the user to run `sbx env run` again instead of working around it.
+
+        `gh` talks to `$GH_HOST`. Its token variable (`GH_TOKEN` or
+        `GH_ENTERPRISE_TOKEN`) holds a placeholder that the sandbox proxy swaps
+        for the real token; do not replace it or log in with another token. If
+        `gh` reports missing permissions, tell the user.

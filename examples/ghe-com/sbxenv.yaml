@@ -1,0 +1,21 @@
+# git over SSH and gh for GitHub Enterprise Cloud with data residency (<name>.ghe.com).
+# gh sends GH_TOKEN to *.ghe.com, and sbx sets GH_TOKEN to a placeholder. host/setup.sh maps that placeholder to your
+# token on this server only; the token itself never enters the sandbox.
+schemaVersion: "1"
+agent: claude
+workspace: ./
+args:
+  git_host:
+    default: example.ghe.com
+    description: Git server of the repository's origin
+  gh_token_command:
+    default: gh auth token -h example.ghe.com
+    description: Host command that prints the token for gh, e.g. op read op://Vault/Item/token
+kits:
+  - source: ../sbx-kit-github-enterprise # or git+https://github.com/seeebiii/sbx-kit-github-enterprise?ref=v0.2.0
+    args:
+      host: "${{ env.args.git_host }}"
+lifecycle:
+  initialize:
+    - name: Set up git over SSH and gh on the host
+      command: sh ../sbx-kit-github-enterprise/host/setup.sh "${{ env.args.git_host }}" --token-command "${{ env.args.gh_token_command }}"

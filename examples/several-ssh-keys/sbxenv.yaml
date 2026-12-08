@@ -1,0 +1,20 @@
+# Add-on to one of the other examples: the repository picks one of several SSH keys, e.g.
+#   git config core.sshCommand 'ssh -i ~/.ssh/id_ed25519_example -o IdentitiesOnly=yes'
+# The sandbox runs the same command, so it needs ~/.ssh/id_ed25519_example. This copies the public key there under
+# the private key's name; ssh then asks the forwarded agent for the matching private key.
+# Pass it after the other file: sbx env run ../ghe-com/sbxenv.yaml sbxenv.yaml <workspace>
+schemaVersion: "1"
+args:
+  ssh_key:
+    default: id_ed25519_example
+    description: File name in ~/.ssh of the private key core.sshCommand names
+additionalWorkspaces:
+  - path: ${{ env.fileDir }}/.sbx/github-enterprise
+    target: /mnt/sbx/github-enterprise
+    readOnly: true
+lifecycle:
+  initialize:
+    - name: Export the public key core.sshCommand names
+      command: |
+        mkdir -p "${{ env.fileDir }}/.sbx/github-enterprise/keys"
+        cp ~/.ssh/${{ env.args.ssh_key }}.pub "${{ env.fileDir }}/.sbx/github-enterprise/keys/${{ env.args.ssh_key }}"
