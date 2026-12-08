@@ -8,7 +8,7 @@ description: >-
   only to the given GitHub Enterprise server, and points gh at that server.
   Fetches the server's SSH host keys from its /meta API. Only public keys
   enter the sandbox.
-version: "0.2.0"
+version: "1.0.0"
 
 args:
   host:

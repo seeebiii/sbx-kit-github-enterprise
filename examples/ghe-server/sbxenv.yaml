@@ -11,7 +11,7 @@ args:
     default: gh auth token -h github.example.com
     description: Host command that prints the token for gh, e.g. op read op://Vault/Item/token
 kits:
-  - source: ../sbx-kit-github-enterprise # or git+https://github.com/seeebiii/sbx-kit-github-enterprise?ref=v0.2.0
+  - source: ../sbx-kit-github-enterprise # or git+https://github.com/seeebiii/sbx-kit-github-enterprise?ref=v1.0.0
     args:
       host: "${{ env.args.git_host }}"
 lifecycle:

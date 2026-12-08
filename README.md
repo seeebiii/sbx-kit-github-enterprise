@@ -101,7 +101,7 @@ the same commands inline:
 
 ```yaml
 kits:
-  - source: git+https://github.com/seeebiii/sbx-kit-github-enterprise?ref=v0.2.0
+  - source: git+https://github.com/seeebiii/sbx-kit-github-enterprise?ref=v1.0.0
     args:
       host: "${{ env.args.git_host }}"
 lifecycle:
